@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Her Naturals HQ</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FBF7F8">
+<link rel="icon" href="/learn/tasks/logos/her-naturals.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..600&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#FBF7F8;--surface:#fff;--tint:#e8f0eb;--line:#dcd9d8;--fg:#23503C;--muted:#5d7267;--accent:#A84E70;
+--good-bg:#d8f0e1;--good:#14583a;--wait-bg:#fdecc4;--wait:#704b00;--off-bg:#f6e1e9;--off:#84304a;
+--display:Fraunces,Georgia,serif;--body:Figtree,"Avenir Next",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.55 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+.brandbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.brandbar img{height:76px;width:auto}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.8rem,4vw,2.5rem)}h2{font-size:1.4rem}h3{font-size:1.08rem}
+p{margin:0;max-width:70ch}a{color:var(--accent);overflow-wrap:anywhere}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+button{font:600 15px var(--body);cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#lock{max-width:420px;margin:9vh auto 0;text-align:center;padding:0 16px;display:grid;gap:12px;justify-items:center}
+#lock img{width:210px;max-width:100%}
+#unlock{display:flex;gap:8px;width:100%}
+#unlock input{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--fg)}
+#unlock button{border:0;border-radius:8px;padding:0 20px;background:var(--accent);color:#fff}
+#err{min-height:24px;color:var(--off)}
+nav{display:flex;gap:6px;overflow-x:auto;margin:22px 0 30px;padding:4px 4px 10px;border-bottom:1px solid var(--line)}
+nav button{flex:none;border:1px solid transparent;border-radius:8px;padding:9px 14px;background:none;color:var(--fg)}
+nav button:hover{background:var(--tint)}
+nav button[aria-selected=true]{background:var(--off-bg);border-color:var(--accent)}
+#view{display:grid;gap:40px}#view>*{min-width:0}
+section{display:grid;gap:14px}section>*{min-width:0}
+.answer{background:var(--tint);border-radius:10px;padding:20px 22px;display:grid;gap:8px}.answer>strong{font-size:1.15rem}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.94rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+tr:last-child>*{border-bottom:0}thead tr:last-child>*{border-bottom:1px solid var(--line)}
+thead th,tr:first-child>th[scope=col]{background:var(--tint)}
+tbody th{font-weight:600;background:var(--surface)}
+thead th span{display:block;font-weight:400;font-size:.84rem;color:var(--muted)}
+.wide table{min-width:1000px}.mid table{min-width:660px}
+.wide th:first-child,.mid th:first-child{position:sticky;left:0;z-index:1;border-right:1px solid var(--line);width:150px;min-width:120px}
+.targets th:first-child{width:55%}
+.price{font-family:var(--display);font-weight:600;font-size:1.3rem;display:block}
+.pill{display:inline-block;border-radius:5px;padding:2px 8px;font-size:.82rem;font-weight:700}
+.good{background:var(--good-bg);color:var(--good)}.wait{background:var(--wait-bg);color:var(--wait)}.off{background:var(--off-bg);color:var(--off)}
+td.diff{background:var(--wait-bg);color:var(--wait);font-weight:700}.none{color:var(--muted)}
+ul,ol{margin:0;padding-left:20px;display:grid;gap:8px;max-width:80ch}
+.facts{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);margin:0;border-top:1px solid var(--line)}
+.facts>*{margin:0;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}.facts dt{font-weight:600}
+details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;max-width:80ch}
+.doc{display:grid;gap:12px;margin-top:14px}.doc>*{min-width:0}.doc hr{width:100%;border:0;border-top:1px solid var(--line)}
+.task{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:4px}.task p{white-space:pre-line}
+.swatches{display:flex;flex-wrap:wrap;gap:20px}.swatches div{display:grid;font-size:.9rem}
+.swatches i{width:150px;height:56px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px}
+.foot{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:48px}
+.foot button{border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);padding:8px 14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--off-bg);border:1px solid var(--accent);border-radius:8px;padding:10px 14px}
+@media(max-width:560px){.brandbar img{height:56px}.facts{grid-template-columns:1fr}.facts dt{border-bottom:0;padding-bottom:0}.facts dd{padding-top:2px}}
+</style>
+</head>
+<body>
+<div id="lock" hidden>
+  <img src="logo.png" alt="Her Naturals">
+  <h1>Her Naturals HQ</h1>
+  <p class="muted">Use your Tasks HQ password.</p>
+  <form id="unlock"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password"><button>Open</button></form>
+  <div id="err" role="alert"></div>
+</div>
+<div id="app" class="wrap" hidden>
+  <header class="brandbar"><div><h1>Her Naturals HQ</h1><p class="small muted" id="built"></p></div><img src="logo.png" alt="Her Naturals"></header>
+  <nav role="tablist" aria-label="Her Naturals HQ" id="tabs"></nav>
+  <main id="view" role="tabpanel"></main>
+  <div class="foot"><a href="/learn/tasks/">← Tasks HQ</a><button id="lockBtn">Sign out</button></div>
+</div>
+<div id="toast" hidden role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const API = 'https://brand-tasks-api.danieldelaway.workers.dev', BRAND = 'e72ca075-96a3-47f4-9032-f1f70d24e645';
+// 30-day sliding sign-in, shared with Tasks HQ (same "clientsHQ" key).
+const KEY = 'clientsHQ', DAYS = 30;
+const REMEMBER = {
+  get(k) {
+    let v = null; try { const exp = +localStorage.getItem(k + '__exp') || 0; v = localStorage.getItem(k); if (v && exp && exp < Date.now()) { v = null; localStorage.removeItem(k); } } catch {}
+    if (!v) { const m = document.cookie.match(new RegExp('(?:^|; )r_' + k + '=([^;]*)')); if (m) v = decodeURIComponent(m[1]); }
+    if (v) this.set(k, v); return v;
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, v); localStorage.setItem(k + '__exp', String(Date.now() + DAYS * 864e5)); } catch {}
+    document.cookie = 'r_' + k + '=' + encodeURIComponent(v) + '; Max-Age=' + DAYS * 86400 + '; Path=/; Secure; SameSite=None; Partitioned';
+  },
+  del(k) { try { localStorage.removeItem(k); localStorage.removeItem(k + '__exp'); } catch {} document.cookie = 'r_' + k + '=; Max-Age=0; Path=/; Secure; SameSite=None; Partitioned'; },
+};
+let pass = '', data = null, board = null, boardErr = false;
+
+async function load() {
+  const r = await fetch('data.enc.json?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('load');
+  return r.json();
+}
+async function decrypt(p, pw) {
+  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(p.salt), iterations: p.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(p.iv) }, key, b(p.ct))));
+}
+async function open(pw) {
+  let file;
+  try { file = await load(); } catch { $('#lock').hidden = false; $('#err').textContent = 'Couldn’t load the page. Check your connection and try again.'; return; }
+  try { data = await decrypt(file, pw); } catch { REMEMBER.del(KEY); $('#lock').hidden = false; $('#err').textContent = 'That password didn’t work.'; return; }
+  pass = pw; REMEMBER.set(KEY, pw);
+  $('#lock').hidden = true; $('#app').hidden = false;
+  $('#built').textContent = 'Page updated ' + new Date(data.built).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Tasks are live.';
+  $('#tabs').innerHTML = data.tabs.map(t => `<button role="tab" id="t-${t.id}" data-tab="${t.id}" aria-controls="view">${esc(t.name)}</button>`).join('');
+  show(); loadBoard();
+}
+function show() {
+  if (!data) return;
+  const t = data.tabs.find(x => x.id === location.hash.slice(1)) || data.tabs[0];
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t.id)));
+  $('#view').setAttribute('aria-labelledby', 't-' + t.id);
+  $('#view').innerHTML = t.html; fillBoard();
+}
+async function loadBoard() {
+  try { const r = await fetch(API + '/tasks', { headers: { 'X-Key': pass }, cache: 'no-store' }); if (!r.ok) throw 0; board = await r.json(); boardErr = false; }
+  catch { boardErr = true; }
+  fillBoard();
+}
+function fillBoard() {
+  const T = $('#live-tasks'), N = $('#live-notes'); if (!T || !N) return;
+  if (boardErr) { T.innerHTML = N.innerHTML = '<p>Couldn’t load this from Tasks HQ. Refresh the page to try again.</p>'; return; }
+  if (!board) return;
+  const date = d => new Date(d + 'T12:00').toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const open = board.tasks.filter(t => t.brand === BRAND && !t.done);
+  T.innerHTML = open.length ? open.map(t => `<div class="task"><div><span class="pill ${t.kind === 'waiting' ? 'wait' : 'good'}">${t.kind === 'waiting' ? 'Waiting on ' + esc(t.who || 'someone') : 'To do'}</span>${t.due ? ` <span class="small muted">${t.kind === 'waiting' ? 'Last asked' : 'Due'} ${date(t.due)}</span>` : ''}</div><strong>${esc(t.text)}</strong>${t.detail ? `<p class="small">${esc(t.detail)}</p>` : ''}</div>`).join('') : '<p>Nothing open for Her Naturals.</p>';
+  const notes = (board.notes || []).filter(n => n.brand === BRAND);
+  N.innerHTML = notes.length ? notes.map(n => `<div class="task"><strong>${esc(n.text)}</strong>${n.detail ? `<p class="small">${esc(n.detail)}</p>` : ''}</div>`).join('') : '<p>No notes yet.</p>';
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) location.hash = b.dataset.tab; });
+addEventListener('hashchange', show);
+$('#unlock').addEventListener('submit', e => { e.preventDefault(); $('#err').textContent = ''; open($('#pw').value.trim()); });
+$('#lockBtn').addEventListener('click', () => { REMEMBER.del(KEY); location.hash = ''; location.reload(); });
+const saved = REMEMBER.get(KEY); if (saved) open(saved); else $('#lock').hidden = false;
+</script>
+<script src="/learn/passkey.js" defer></script>
+<script src="/learn/fx-usd.js" defer></script>
+</body>
+</html>
