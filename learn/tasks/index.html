@@ -502,7 +502,7 @@
       <section id="panel"></section>
       <div id="scrim" data-act="closeall"></div>
       <section id="cal" aria-label="Calendar"></section>
-      <p class="how">Everything lives right here on this page: ticks, edits and new tasks save instantly. Tap a project to open it. Each project has an “Always remember” list at the top for little standing rules (tap one for the details). The number is how many tasks are open (red = something needs you within 2 days). Claude checks Slack, Gmail, WhatsApp, Upwork and your Wispr Flow call notes every 30 minutes (and Google Calendar, WeChat supplier chats and unpaid invoices twice a day) and puts what it finds in a yellow Suggested tray; nothing is added until you tap Add. Tasks due more than a week out sit in Later, and people you're waiting on move into your tasks as “Chase” after 5 days. Personal tax and admin live under Life Admin, apart from your work.</p>
+      <p class="how">Everything lives right here on this page: ticks, edits and new tasks save instantly. Tap a project to open it. Each project has an “Always remember” list at the top for little standing rules (tap one for the details). The number is how many tasks are open (red = something needs you within 2 days). Claude checks Slack, Gmail, WhatsApp, Upwork and your Wispr Flow call notes every 30 minutes (and Google Calendar, WeChat supplier chats and unpaid invoices twice a day) and puts what it finds in a yellow Suggested tray; nothing is added until you tap Add (or Start, which also marks it in progress). Tasks due more than a week out sit in Later, and people you're waiting on move into your tasks as “Chase” after 5 days. Personal tax and admin live under Life Admin, apart from your work.</p>
       <div class="foot"><a href="/learn/">← Back to the learning list</a><button id="lockBtn" type="button">🔒 Sign out</button></div>
     </div>
   </main>
@@ -631,7 +631,7 @@ function ccLink(t, sug) {
     t.source ? 'Where it came from: ' + t.source : '',
     sug && t.why ? 'Why Claude suggested it: ' + t.why : '',
     sug && t.comment ? 'My comment: ' + t.comment + (t.reply ? ' (Claude replied: ' + t.reply + ')' : '') : '', B,
-    sug ? `Suggestion id: ${t.id}. Read tasks/README.md for the Brand Tasks API. If it's already done or not needed, dismiss it (POST /suggestions/<id>/dismiss). If I want it kept as a task, add it (POST /suggestions/<id>/accept).`
+    sug ? `Suggestion id: ${t.id}. Read tasks/README.md for the Brand Tasks API. Start already added it to my tasks as In progress: find it by brand and text (GET /tasks). When it's finished or already done, tick it (PATCH /tasks/<id> {"done":true}). If it's not needed, ask me. If it isn't there, accept the suggestion (POST /suggestions/<id>/accept), then PATCH the task {"started":"YYYY-MM-DD"}.`
         : `Task id: ${t.id}. Read tasks/README.md for the Brand Tasks API. When it's finished, tick it done there (PATCH /tasks/<id> {"done":true}).`,
   ].filter(Boolean).map(x => (x === B ? '' : x));
   return 'claude://code/new?' + new URLSearchParams({ q: lines.join('\n').slice(0, 3500), folder: CC_FOLDER }).toString();
@@ -789,7 +789,7 @@ function sugCard(s) {
     ${s.comment && editing !== 'comment:' + s.id ? `<div class="scom"><b>💬 You:</b> ${esc(s.comment)}${s.reply ? `<br><b>Claude:</b> ${esc(s.reply)}` : `<br><i>Claude will sort this on its next check.</i>`}</div>` : ''}
     ${editing === 'comment:' + s.id ? `<form class="scomform" data-sid="${s.id}"><textarea name="comment" rows="3" placeholder="e.g. This belongs under Sally, not SLS3" required>${esc(s.comment || '')}</textarea>
       <div class="scomb"><button type="submit">Send to Claude</button><button type="button" class="ghost" data-act="cancel">Cancel</button></div></form>` : ''}</div>
-    <div class="sbtns"><button data-act="accept">Add</button><button class="sdone" data-act="sdone" title="Add it to the list as already ticked off">✓ Already done</button><button class="ghost" data-act="dismiss">Dismiss</button><button class="ghost" data-act="scomment">💬 Comment</button><a class="startcc" href="${esc(ccLink(s, true))}" title="Open a new Claude Code session with this suggestion filled in">Start ▶</a></div></li>`;
+    <div class="sbtns"><button data-act="accept">Add</button><button class="sdone" data-act="sdone" title="Add it to the list as already ticked off">✓ Already done</button><button class="ghost" data-act="dismiss">Dismiss</button><button class="ghost" data-act="scomment">💬 Comment</button><a class="startcc" href="${esc(ccLink(s, true))}" title="Add to tasks as in progress and open a new Claude Code session">Start ▶</a></div></li>`;
 }
 const order = (a, b) => (a.due || '9999').localeCompare(b.due || '9999');
 // Started (in progress) open tasks go to the top of every list (Dan, 21 Nov 2026).
@@ -1364,6 +1364,23 @@ document.addEventListener('click', e => {
   t.started = isoToday();
   setTimeout(() => { render(); afterPaint(`.tcard[data-id="${t.id}"]`).then(r => { if (r && FX_OK()) { r.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); paintSweep(r); } }); }, 150);
   api('/tasks/' + t.id, 'PATCH', { started: t.started }).catch(err => { t.started = ''; render(); toast('Not saved: ' + err.message); });
+});
+// Start ▶ on a suggestion adds it to the tasks and marks it In progress in one go (Dan, 30 Nov 2026).
+document.addEventListener('click', async e => {
+  const a = e.target.closest('.scard a.startcc'); if (!a) return;
+  const li = a.closest('.scard'), sid = li.dataset.sid, sug = data.suggestions.find(x => x.id === sid);
+  if (!sug || li.dataset.starting) return;
+  li.dataset.starting = '1'; li.style.pointerEvents = 'none';
+  try {
+    const [r] = await Promise.all([api(`/suggestions/${sid}/accept`, 'POST', {}), wait(150)]);
+    data.suggestions = data.suggestions.filter(x => x.id !== sid);
+    if (!r.task) { render(); load(true); return; } // already decided somewhere else
+    let t = find(r.task.id); if (!t) { t = r.task; data.tasks.push(t); }
+    t.started = isoToday(); render();
+    afterPaint(`.tcard[data-id="${t.id}"]`).then(row => { if (row && FX_OK()) { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); paintSweep(row); } });
+    try { await api('/tasks/' + t.id, 'PATCH', { started: t.started }); toastUndo('Added and marked as in progress.', () => undoReopen(sug, t.id)); }
+    catch (err) { const x = find(t.id); if (x) x.started = ''; render(); toast('Added, but not marked as in progress: ' + err.message); }
+  } catch (err) { delete li.dataset.starting; li.style.pointerEvents = ''; toast('Not saved: ' + err.message); }
 });
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el || e.target.closest('a')) return;
