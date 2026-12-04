@@ -799,7 +799,7 @@ const section = (title, list, open) => list.length ? `<details class="sec" ${ope
 function noteForm(n, brandId) {
   return `<form class="form nform" data-nid="${n ? n.id : ''}" data-brand="${brandId || ''}">
     <label>Always remember<input name="text" value="${esc(n ? n.text : '')}" placeholder="Short rule, e.g. Put the UTM string on every ad" required maxlength="1800"></label>
-    <label>More context<textarea name="detail" placeholder="Why, exact wording, links (optional)" maxlength="3000">${esc(n ? n.detail : '')}</textarea></label>
+    <label>More context<textarea name="detail" placeholder="Why, exact wording, links (optional)" maxlength="20000">${esc(n ? n.detail : '')}</textarea></label>
     <div class="btns"><button type="submit">${n ? 'Save' : 'Add note'}</button><button type="button" class="ghost" data-act="cancel">Cancel</button>
     ${n ? '<button type="button" class="del" data-act="ndelete">Delete</button>' : ''}</div></form>`;
 }
