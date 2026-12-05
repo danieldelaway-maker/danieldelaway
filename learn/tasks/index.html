@@ -789,7 +789,7 @@ function sugCard(s) {
     ${s.comment && editing !== 'comment:' + s.id ? `<div class="scom"><b>💬 You:</b> ${esc(s.comment)}${s.reply ? `<br><b>Claude:</b> ${esc(s.reply)}` : `<br><i>Claude will sort this on its next check.</i>`}</div>` : ''}
     ${editing === 'comment:' + s.id ? `<form class="scomform" data-sid="${s.id}"><textarea name="comment" rows="3" placeholder="e.g. This belongs under Sally, not SLS3" required>${esc(s.comment || '')}</textarea>
       <div class="scomb"><button type="submit">Send to Claude</button><button type="button" class="ghost" data-act="cancel">Cancel</button></div></form>` : ''}</div>
-    <div class="sbtns"><button data-act="accept">Add</button><button class="sdone" data-act="sdone" title="Add it to the list as already ticked off">✓ Already done</button><button class="ghost" data-act="dismiss">Dismiss</button><button class="ghost" data-act="scomment">💬 Comment</button><a class="startcc" href="${esc(ccLink(s, true))}" title="Add to tasks as in progress and open a new Claude Code session">Start ▶</a></div></li>`;
+    <div class="sbtns">${s.doneTask ? `<button data-act="accept" title="Tick the task off">✓ Mark done</button>` : `<button data-act="accept">Add</button><button class="sdone" data-act="sdone" title="Add it to the list as already ticked off">✓ Already done</button>`}<button class="ghost" data-act="dismiss">Dismiss</button><button class="ghost" data-act="scomment">💬 Comment</button><a class="startcc" href="${esc(ccLink(s, true))}" title="Add to tasks as in progress and open a new Claude Code session">Start ▶</a></div></li>`;
 }
 const order = (a, b) => (a.due || '9999').localeCompare(b.due || '9999');
 // Started (in progress) open tasks go to the top of every list (Dan, 21 Nov 2026).
@@ -1409,14 +1409,22 @@ document.addEventListener('click', async e => {
     const li = el.closest('.scard'), sid = li.dataset.sid, sug = data.suggestions.find(x => x.id === sid);
     const anim = act === 'dismiss' ? stampAndFlick(li) : null;
     let added = null;
-    if (act === 'accept') { li.style.pointerEvents = 'none'; added = fx.stamp(li, 'ADDED', '#0f9f86'); if (!added) li.classList.add('saving'); }
+    if (act === 'accept') { li.style.pointerEvents = 'none'; added = fx.stamp(li, sug?.doneTask ? 'DONE' : 'ADDED', '#0f9f86'); if (!added) li.classList.add('saving'); }
     try {
       const r = await api(`/suggestions/${sid}/${act}`, 'POST', {});
       if (anim) await anim.done;
       data.suggestions = data.suggestions.filter(x => x.id !== sid);
       if (act === 'accept') {
         if (added) await wait(450);
-        const from = li.getBoundingClientRect(), text = li.querySelector('.trow b')?.textContent || '';
+        if (r.ticked) {
+          // "Mark done" suggestion: the server ticked the existing task; nothing new was added.
+          const before = scoreStats(), t = find(r.ticked), nowIso = new Date().toISOString();
+          if (t) Object.assign(t, { done: true, doneAt: nowIso, edited: nowIso });
+          render(); recordCheck(before);
+          toastUndo('Ticked off. ✓', async () => { await api('/tasks/' + r.ticked, 'PATCH', { done: false, roll: false }); await undoReopen(sug); load(true); });
+          load(true); return;
+        }
+        const from =li.getBoundingClientRect(), text = li.querySelector('.trow b')?.textContent || '';
         if (r.task && !find(r.task.id)) data.tasks.push(r.task); render(); toastUndo('Added to your tasks. 🎉', () => undoReopen(sug, r.task?.id));
         const row = r.task && await afterPaint(`.tcard[data-id="${r.task.id}"]`);
         if (row && added) {
