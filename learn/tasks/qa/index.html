@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video QA Guide</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f4f6fb">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+  <style>
+    /* Video & UGC ad QA guide (11 Dec 2026). Light only, same mint → blue look as the other Tools.
+       The guide text lives in the brand-tasks-api worker (GET/POST /qa), so Claude can read and add to it. */
+    :root {
+      --bg: #f4f6fb; --card: #ffffff; --line: #e3e6ee; --ink: #12141c; --text: #3d4352; --muted: #6b7183;
+      --mint: #bff3da; --blue: #9cc1f7; --accent: #4f6fe0; --late: #c62f2f; --ok: #0f8f86; --okBg: #ddf7ec; --warnBg: #fff3d6;
+      --font: 'Inter', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--font); }
+    [hidden] { display: none !important; }
+    a { color: var(--accent); }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 80px; }
+    .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    .top h1 { font: 700 clamp(26px, 4vw, 38px) 'League Spartan', sans-serif; color: var(--ink); margin: 0; flex: 1; }
+    .meta { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+    button { cursor: pointer; padding: 9px 14px; border-radius: 11px; border: 0; font: 600 14px var(--font); color: var(--ink); background: linear-gradient(135deg, var(--mint), var(--blue)); }
+    button.ghost { background: #fff; border: 1px solid var(--line); color: var(--text); }
+    button.small { padding: 6px 10px; font-size: 13px; border-radius: 9px; }
+    button:disabled { opacity: .5; cursor: default; }
+    input, textarea { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: #fbfcfe; color: var(--ink); font: 14px var(--font); }
+    textarea { resize: vertical; min-height: 60vh; font: 13.5px/1.5 ui-monospace, Menlo, monospace; }
+    input:focus, textarea:focus { outline: 2px solid var(--blue); border-color: var(--accent); }
+
+    #lock { max-width: 420px; margin: 10vh auto 0; text-align: center; }
+    #lock form { display: flex; gap: 10px; margin-top: 18px; }
+    #lock input { flex: 1; min-width: 0; font-size: 15px; }
+    .err { color: var(--late); font-size: 14px; min-height: 20px; margin-top: 10px; }
+
+    .intro { background: linear-gradient(135deg, #ecfbf3, #eaf2fe); border: 1px solid #cfe0fb; border-radius: 16px; padding: 14px 18px; color: var(--ink); margin-bottom: 14px; }
+    .intro p { margin: 0; }
+    .sec { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; margin-bottom: 12px; }
+    .sec h2 { font: 700 21px 'League Spartan', sans-serif; color: var(--ink); margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+    .sec h2 .cnt { margin-left: auto; font: 600 12px var(--font); color: var(--muted); background: #f1f3f8; border-radius: 999px; padding: 2px 9px; }
+    .sec h2 .cnt.all { color: var(--ok); background: var(--okBg); }
+    .sec.log { background: #fffaf0; border-color: #f2e2bd; }
+    ul.chk { list-style: none; margin: 0; padding: 0; }
+    ul.chk li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 4px; border-top: 1px solid #f0f2f7; cursor: pointer; border-radius: 8px; }
+    ul.chk li:first-child { border-top: 0; }
+    ul.chk li:hover { background: #f7f9fd; }
+    ul.chk li .box { flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 6px; border: 2px solid #c9cfdc; display: grid; place-items: center; transition: background .15s, border-color .15s, transform .15s; }
+    ul.chk li.on .box { background: var(--ok); border-color: var(--ok); transform: scale(1.08); }
+    ul.chk li.on .box::after { content: ''; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-1px, -1px); }
+    ul.chk li.on .t { color: var(--muted); }
+    ul.plain { margin: 0; padding-left: 20px; }
+    ul.plain li { padding: 4px 0; }
+    code { background: #f1f3f8; border-radius: 5px; padding: 1px 5px; font-size: 13px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
+    .bar .grow { flex: 1; }
+    .add { display: flex; gap: 8px; margin-top: 10px; }
+    .add input { flex: 1; }
+    #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 9; max-width: calc(100% - 32px); }
+    .hqback { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border-radius: 999px; background: #fff; border: 1px solid #e3e6ee; box-shadow: 0 1px 2px rgba(18,20,28,.06), 0 4px 12px rgba(18,20,28,.05); color: #12141c; font: 600 14px 'Inter', system-ui, sans-serif; text-decoration: none; white-space: nowrap; transition: transform .15s, box-shadow .15s, border-color .15s; }
+    .hqback .hqarr { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #bff3da, #9cc1f7); transition: transform .2s; }
+    .hqback .hqarr svg { width: 15px; height: 15px; }
+    .hqback:hover { transform: translateY(-1px); border-color: #9cc1f7; }
+    .hqback:hover .hqarr { transform: translateX(-3px); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="lock" hidden>
+    <h1 style="font:700 32px 'League Spartan',sans-serif;color:var(--ink)">Video QA Guide</h1>
+    <p>Same password as your Tasks HQ.</p>
+    <form id="unlock"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button>Open</button></form>
+    <p class="err" id="err"></p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="top">
+      <a class="hqback" href="../" aria-label="Back to Tasks HQ"><span class="hqarr"><svg viewBox="0 0 24 24" fill="none" stroke="#12141c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></span>Tasks HQ</a>
+      <h1>Video QA Guide</h1>
+    </div>
+    <p class="meta" id="meta"></p>
+    <div id="view">
+      <div class="bar">
+        <span class="grow meta" style="margin:0">Tick through it while checking a batch. Ticks are just for you on this device.</span>
+        <button class="small ghost" id="reset">Clear ticks</button>
+        <button class="small ghost" id="edit">✏️ Edit guide</button>
+      </div>
+      <div id="guide"></div>
+    </div>
+    <div id="editor" hidden>
+      <p class="meta" style="margin:0 0 8px">Plain text: <code># Title</code>, <code>## Section</code>, <code>- point</code>, <code>**bold**</code>.</p>
+      <textarea id="md" spellcheck="true"></textarea>
+      <div class="bar" style="margin-top:10px"><button id="save">Save guide</button><button class="ghost" id="cancel">Cancel</button></div>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+const API = 'https://brand-tasks-api.danieldelaway.workers.dev';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 30-day sliding login, shared with the Tasks HQ (same localStorage key "clientsHQ").
+const KEY = 'clientsHQ', DAYS = 30;
+const REMEMBER = {
+  get(k) {
+    let v = null; try { const exp = +localStorage.getItem(k + '__exp') || 0; v = localStorage.getItem(k); if (v && exp && exp < Date.now()) { v = null; localStorage.removeItem(k); } } catch {}
+    if (!v) { const m = document.cookie.match(new RegExp('(?:^|; )r_' + k + '=([^;]*)')); if (m) v = decodeURIComponent(m[1]); }
+    if (v) this.set(k, v); return v;
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, v); localStorage.setItem(k + '__exp', String(Date.now() + DAYS * 864e5)); } catch {}
+    document.cookie = 'r_' + k + '=' + encodeURIComponent(v) + '; Max-Age=' + DAYS * 86400 + '; Path=/; Secure; SameSite=None; Partitioned';
+  },
+  del(k) { try { localStorage.removeItem(k); localStorage.removeItem(k + '__exp'); } catch {} document.cookie = 'r_' + k + '=; Max-Age=0; Path=/; Secure; SameSite=None; Partitioned'; },
+};
+let pass = '', qa = { md: '', updated: '' };
+const TICKS = 'qaTicks';
+let ticks = {}; try { ticks = JSON.parse(localStorage.getItem(TICKS) || '{}'); } catch {}
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch(API + path, { method, headers: { 'X-Key': pass, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong'), { status: r.status });
+  return d;
+}
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3000); }
+
+const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'k' + (h >>> 0).toString(36); };
+
+function render() {
+  const lines = qa.md.split('\n'); let html = '', intro = [], sec = null;
+  const flush = () => {
+    if (!sec) return;
+    const isLog = /log/i.test(sec.title);
+    const items = sec.items.map(t => isLog ? `<li>${inline(t)}</li>` : `<li data-k="${hash(sec.title + t)}" class="${ticks[hash(sec.title + t)] ? 'on' : ''}"><span class="box"></span><span class="t">${inline(t)}</span></li>`).join('');
+    const done = isLog ? 0 : sec.items.filter(t => ticks[hash(sec.title + t)]).length;
+    html += `<section class="sec${isLog ? ' log' : ''}"><h2>${inline(sec.title)}${isLog ? '' : `<span class="cnt${done === sec.items.length && done ? ' all' : ''}">${done}/${sec.items.length}</span>`}</h2>${sec.text.map(p => `<p>${inline(p)}</p>`).join('')}<ul class="${isLog ? 'plain' : 'chk'}">${items}</ul>${isLog ? `<form class="add" id="addLog"><input id="logText" placeholder="Add a mistake you caught (date is added for you)"><button class="small">Add</button></form>` : ''}</section>`;
+  };
+  for (const l of lines) {
+    if (/^# /.test(l)) continue;
+    if (/^## /.test(l)) { flush(); sec = { title: l.slice(3).trim(), items: [], text: [] }; continue; }
+    if (/^\s*- /.test(l)) { if (sec) sec.items.push(l.replace(/^\s*- /, '').trim()); continue; }
+    if (l.trim()) (sec ? sec.text : intro).push(l.trim());
+  }
+  flush();
+  $('#guide').innerHTML = (intro.length ? `<div class="intro">${intro.map(p => `<p>${inline(p)}</p>`).join('')}</div>` : '') + html;
+  $('#meta').textContent = qa.updated ? `Last changed ${new Date(qa.updated).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })}${qa.by ? ' by ' + qa.by : ''}` : '';
+  const f = $('#addLog'); if (f) f.onsubmit = addLog;
+}
+
+$('#guide').addEventListener('click', e => {
+  const li = e.target.closest('li[data-k]'); if (!li) return;
+  const k = li.dataset.k; if (ticks[k]) delete ticks[k]; else ticks[k] = 1;
+  try { localStorage.setItem(TICKS, JSON.stringify(ticks)); } catch {}
+  render();
+});
+$('#reset').onclick = () => { ticks = {}; try { localStorage.removeItem(TICKS); } catch {} render(); toast('Ticks cleared'); };
+$('#edit').onclick = () => { $('#md').value = qa.md; $('#view').hidden = true; $('#editor').hidden = false; $('#md').focus(); };
+$('#cancel').onclick = () => { $('#editor').hidden = true; $('#view').hidden = false; };
+$('#save').onclick = async () => {
+  const b = $('#save'); b.disabled = true;
+  try { qa = (await api('/qa', 'POST', { md: $('#md').value, by: 'Dan' })).qa; $('#editor').hidden = true; $('#view').hidden = false; render(); toast('Guide saved'); }
+  catch (e) { toast(e.message); } finally { b.disabled = false; }
+};
+async function addLog(e) {
+  e.preventDefault(); const t = $('#logText').value.trim(); if (!t) return;
+  const d = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  const lines = qa.md.replace(/\s+$/, '').split('\n');
+  const i = lines.findIndex(l => /^## .*log/i.test(l));
+  const line = `- ${d}: ${t}`;
+  const md = i < 0 ? qa.md.replace(/\s+$/, '') + `\n\n## Log of mistakes Dan had to catch\n${line}\n` : lines.concat(line).join('\n') + '\n';
+  try { qa = (await api('/qa', 'POST', { md, by: 'Dan' })).qa; render(); toast('Added to the log'); } catch (err) { toast(err.message); }
+}
+
+async function load() {
+  try { qa = (await api('/qa')).qa; $('#lock').hidden = true; $('#app').hidden = false; render(); }
+  catch (e) { if (e.status === 401) { REMEMBER.del(KEY); pass = ''; $('#app').hidden = true; $('#lock').hidden = false; $('#err').textContent = pass ? 'Wrong password' : ''; } else toast(e.message); }
+}
+$('#unlock').onsubmit = async e => {
+  e.preventDefault(); pass = $('#pw').value.trim(); if (!pass) return;
+  try { qa = (await api('/qa')).qa; REMEMBER.set(KEY, pass); $('#lock').hidden = true; $('#app').hidden = false; render(); }
+  catch (err) { $('#err').textContent = err.status === 401 ? 'Wrong password' : err.message; }
+};
+pass = REMEMBER.get(KEY) || '';
+if (pass) load(); else $('#lock').hidden = false;
+</script>
+</body>
+</html>
