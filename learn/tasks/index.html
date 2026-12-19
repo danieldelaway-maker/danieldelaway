@@ -264,6 +264,15 @@
     .proj.hasdash .plogo img { max-height: 84px; }
     @media (max-width: 560px) { .proj.hasdash[data-act=toggle] { padding-top: 36px; } .proj.hasdash .plogo { height: 56px; } .proj.hasdash .plogo img { max-height: 56px; } }
     .dashlink:hover { background: var(--tint, #5b7bff); color: #fff; transform: translateY(-1px); }
+    .anabox { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--tint, #0f9f86) 7%, #fff); border: 1px solid color-mix(in srgb, var(--tint, #0f9f86) 22%, #fff); }
+    .anat { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.35; }
+    .anat span { color: #5b6170; } .anat a { color: inherit; }
+    .anago, .anastop { flex: none; padding: 8px 14px; border-radius: 999px; font: 600 13px var(--font); text-decoration: none; cursor: pointer; border: 1px solid #0f9f86; background: #0f9f86; color: #fff; }
+    .anastop { background: #fff; color: #b3261e; border-color: #e3b4b0; }
+    .anadot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #18a957; box-shadow: 0 0 0 0 rgba(24,169,87,.5); animation: anapulse 1.6s infinite; }
+    .anabox.stale .anadot { background: #e0a800; box-shadow: none; animation: none; }
+    @keyframes anapulse { 70% { box-shadow: 0 0 0 9px rgba(24,169,87,0); } 100% { box-shadow: 0 0 0 0 rgba(24,169,87,0); } }
+    [data-theme=dark] .anabox { background: #1c2422; border-color: #2c3a36; } [data-theme=dark] .anat span { color: #a5adbd; } [data-theme=dark] .anastop { background: transparent; }
     .ohead .dashlink { position: static; margin-left: auto; font-size: 13px; padding: 6px 12px; }
     .ohead .dashlink + .close { margin-left: 8px; }
 
@@ -527,7 +536,7 @@ let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4000); }
 
 async function load(quiet, fresh) {
-  try { data = await api('/tasks' + (fresh ? '?fresh=1' : '')); if (!editing) render(); return true; }
+  try { data = await api('/tasks' + (fresh ? '?fresh=1' : '')); if (!editing) render(); loadWatch(); return true; }
   catch (e) {
     if (e.status === 401) throw e;
     if (!data) { await new Promise(r => setTimeout(r, 4000)); try { data = await api('/tasks'); render(); return true; } catch {} }
@@ -615,6 +624,44 @@ function form(t, brandId) {
     <label>Link<input type="url" name="link" value="${esc(t.link)}" placeholder="https://… (optional)"></label></div>
     <div class="btns"><button type="submit">${isNew ? 'Add task' : 'Save'}</button><button type="button" class="ghost" data-act="cancel">Cancel</button>
     ${isNew ? '' : '<button type="button" class="del" data-act="delete">Delete</button>'}</div></form>`;
+}
+// Ana Figma checker (19 Dec 2026): Everyone card. Watch = flag on in /state + open Claude with the checker prompt;
+// that session checks Ana's Figma comments every minute and stops itself once Stop turns the flag off.
+let wstate = {};
+async function loadWatch() { try { wstate = await api('/state'); if (!editing && openedId && document.querySelector('.anabox')) render(); } catch {} }
+setInterval(() => { if (pass && document.querySelector('.anabox')) loadWatch(); }, 30000);
+// The page's main click handler skips links, so the Watch link (claude://) gets its own listener; the link still opens Claude.
+document.addEventListener('click', e => {
+  if (!e.target.closest('a[data-act="anawatch"]')) return;
+  const since = new Date().toISOString(); wstate = { ...wstate, anaWatchOn: true, anaWatchSince: since }; setTimeout(render, 50);
+  api('/state', 'POST', { anaWatchOn: true, anaWatchSince: since }).catch(err => toast('Could not switch it on: ' + err.message));
+});
+const ANA_PROMPT = [
+  "Start the Ana Figma checker (I switched it on from the Everyone card in my Tasks HQ). Ana is actively designing, so check her Figma comments every minute and action them, like you did on 18 Dec.",
+  "",
+  "Setup: create a Figma session (create_session) and use its id on every Figma call. Use CronCreate, cron \"* * * * *\", recurring, with a prompt that does one run of the steps below. Then do one run straight away.",
+  "",
+  "Each run:",
+  "1. Read the flag: curl -s -H \"X-Key: $(cat '/Users/danie/Desktop/Files/Claude Code/clients/.clients-key')\" https://brand-tasks-api.danieldelaway.workers.dev/state",
+  "2. If anaWatchOn is not true: CronDelete the job, tell me \"Ana checker stopped (switched off in HQ)\" and stop.",
+  "3. POST /state {\"anaLastCheck\": \"<now, ISO>\"} (same X-Key header, JSON body) so HQ shows it's running.",
+  "4. get_comments on Figma file PYKJc1dwejmkIAzZLTSkYU, userId 900431134760933713 (Ana), limit 50. New = createdAt after anaLastHandled in the state. None: end quietly, no message.",
+  "5. For each new comment: action it in the Figma (use_figma), following Ana's style rules in memory everyone-figma-copy-sync. Check each change with a screenshot, then save a version.",
+  "6. Reply on each thread in Figma web with Claude in Chrome (my own new window, never my tabs), tagging @tasevska.anna with a short note of what changed. Use the reply method in that memory (thread root id, check the picker opened). I approve these tagged replies while the checker is on.",
+  "7. Questions for me personally, or design choices only I can make: don't answer them, tell me in chat.",
+  "8. POST /state {\"anaLastHandled\": \"<createdAt of the newest comment handled>\", \"anaHandledCount\": <old count + number handled>}, then tell me briefly what was done.",
+].join('\n');
+const anaLink = () => 'claude://code/new?' + new URLSearchParams({ q: ANA_PROMPT, folder: CC_FOLDER }).toString();
+const hm = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+function anaBox() {
+  const w = wstate || {};
+  if (!w.anaWatchOn) return `<div class="anabox"><div class="anat"><b>Ana's Figma notes</b><span>When Ana is designing, Claude checks her Figma comments every minute and actions them. Tap Watch, then press Enter in Claude.</span></div>
+    <a class="anago" href="${esc(anaLink())}" data-act="anawatch">👀 Watch Ana</a></div>`;
+  const last = w.anaLastCheck && w.anaLastCheck > (w.anaWatchSince || '') ? w.anaLastCheck : '';
+  const stale = !last || Date.now() - new Date(last) > 3 * 60000;
+  return `<div class="anabox on ${stale ? 'stale' : ''}"><i class="anadot"></i><div class="anat"><b>${stale ? 'Waiting for Claude' : 'Watching Ana’s notes'}</b>
+    <span>On since ${hm(w.anaWatchSince)}${last ? ' · last check ' + hm(last) : ''}${stale ? ' · press Enter in Claude, or <a href="' + esc(anaLink()) + '">reopen it ↗</a>' : ''}</span></div>
+    <button class="anastop" data-act="anastop">■ Stop</button></div>`;
 }
 // "Start" button: opens a new Claude Code session (desktop app) with the task filled in, ready to send.
 const CC_FOLDER = '/Users/danie/Desktop/Files/Claude Code';
@@ -958,6 +1005,7 @@ function render() {
     const tasksHtml = `${shown.length ? `<ul class="tasks">${shown.map(card).join('')}</ul>` : '<p class="empty">Nothing open right now.</p>'}`;
     const panel = `<article class="board open">
       <div class="ohead"><div class="plogo sm">${logo}</div><h2>${esc(br.name)}</h2>${DASH[key] ? `<a class="dashlink" href="${DASH[key]}" target="_blank" rel="noopener" style="--tint:${TINT[key] || '#5b7bff'}">📊 Dashboard ↗</a>` : ''}<button class="close" data-act="toggle" data-brand="${br.id}" aria-label="Close ${esc(br.name)}">Close</button></div>
+      ${key === 'everyone' ? anaBox() : ''}
       ${finderBox(br.id)}
       ${fFiltering() ? `<div id="fres">${finderResults()}</div>` + extrasHtml : `${key === 'life-admin' ? addHtml + tasksHtml + extrasHtml : extrasHtml + tasksHtml}
       ${section('Waiting on others', waiting.map(card), true)}
@@ -1390,6 +1438,7 @@ document.addEventListener('click', async e => {
   if (act === 'toggle') { const b = el.dataset.brand; openedId = openedId === b ? null : b; editing = null; F = { ...F_DEF }; finderOpen = false; render();
     if (openedId) { const pn = $('#panel'); if (isPhone()) { pn.scrollTop = 0; pn.classList.remove('opening'); void pn.offsetWidth; pn.classList.add('opening'); } else pn.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     return; }
+  if (act === 'anastop') { wstate = { ...wstate, anaWatchOn: false }; render(); api('/state', 'POST', { anaWatchOn: false, anaWatchStopped: new Date().toISOString() }).then(() => toast('Ana checker off. Claude stops within a minute.')).catch(e => toast('Could not switch it off: ' + e.message)); return; }
   if (act === 'closeall') { openedId = null; editing = null; render(); return; }
   if (act === 'edit') { if (editing) return; editFromFinder = !!el.closest('#finder'); editing = el.closest('.tcard').dataset.id; render(); document.querySelector('.form input[name=text]')?.focus(); }
   else if (act === 'chased') {
